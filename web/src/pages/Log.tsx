@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { atLeast, useAuth } from '../lib/auth';
@@ -17,6 +18,7 @@ type Verify = { ok: true; checked: number; head: string } | { ok: false; checked
 
 export function Log() {
   const { user } = useAuth();
+  const [expandedSeq, setExpandedSeq] = useState<number | null>(null);
   const entries = useQuery({ queryKey: ['audit'], queryFn: () => api<{ entries: Entry[] }>('/audit?limit=200') });
   const verify = useMutation({ mutationFn: () => api<Verify>('/audit/verify', { method: 'POST' }) });
   const tamper = useMutation({
@@ -81,7 +83,7 @@ export function Log() {
         ))}
       {verify.error && <div className="panel p-4 text-pirate">{(verify.error as Error).message}</div>}
 
-      <div className="panel overflow-hidden">
+      <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-rope bg-deck/60 text-xs uppercase tracking-wider text-fog">
             <tr>
@@ -100,17 +102,66 @@ export function Log() {
                 </td>
               </tr>
             )}
-            {entries.data?.entries.map((e) => (
-              <tr key={e.seq} className={`border-b border-rope/60 ${broken === e.seq ? 'bg-pirate/10' : ''}`}>
-                <td className="px-4 py-2.5 font-mono text-xs text-fog">{e.seq}</td>
-                <td className="px-4 py-2.5 whitespace-nowrap text-fog">{new Date(e.at).toLocaleString()}</td>
-                <td className="px-4 py-2.5">{e.actor}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-sonar">{e.eventType}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-fog" title={e.hash}>
-                  {e.hash.slice(0, 12)}…
-                </td>
-              </tr>
-            ))}
+            {entries.data?.entries.map((e) => {
+              const open = expandedSeq === e.seq;
+              return (
+                <Fragment key={e.seq}>
+                  <tr
+                    className={`cursor-pointer border-b border-rope/60 transition hover:bg-deck/40 ${
+                      broken === e.seq ? 'bg-pirate/10' : open ? 'bg-deck/50' : ''
+                    }`}
+                    onClick={() => setExpandedSeq((cur) => (cur === e.seq ? null : e.seq))}
+                  >
+                    <td className="px-4 py-2.5 font-mono text-xs text-fog">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={`Inspect audit entry ${e.seq}`}
+                        className="inline-flex items-center gap-1.5 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          setExpandedSeq((cur) => (cur === e.seq ? null : e.seq));
+                        }}
+                      >
+                        <span className="text-[10px] text-fog">{open ? '▾' : '▸'}</span>
+                        {e.seq}
+                      </button>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-fog">{new Date(e.at).toLocaleString()}</td>
+                    <td className="px-4 py-2.5">{e.actor}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-sonar">{e.eventType}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-fog" title={e.hash}>
+                      {e.hash.slice(0, 12)}…
+                    </td>
+                  </tr>
+                  {open && (
+                    <tr className="border-b border-rope/60 bg-abyss/70">
+                      <td colSpan={5} className="px-4 py-3">
+                        <div className="grid gap-2 text-xs md:grid-cols-2">
+                          <div>
+                            <span className="text-fog">prevHash: </span>
+                            <code className="break-all font-mono text-foam/80">{e.prevHash}</code>
+                          </div>
+                          <div>
+                            <span className="text-fog">hash: </span>
+                            <code className="break-all font-mono text-sonar">{e.hash}</code>
+                          </div>
+                        </div>
+                        {e.runId && (
+                          <div className="mt-1 text-xs">
+                            <span className="text-fog">runId: </span>
+                            <code className="font-mono text-foam/80">{e.runId}</code>
+                          </div>
+                        )}
+                        <pre className="mt-2 max-h-60 overflow-auto rounded-lg border border-rope bg-abyss p-3 font-mono text-xs text-foam/90">
+                          {JSON.stringify(e.payload, null, 2)}
+                        </pre>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

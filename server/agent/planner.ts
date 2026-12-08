@@ -105,10 +105,11 @@ ${Object.values(TOOLS)
   .join('\n')}
 Argument shapes: github.get_pr/get_diff {"number":42}; github.post_review_comment {"number":42,"body":"$review:42"};
 deploy.staging/deploy.production {"ref":"v1.5.0" or "$pr:42.headRef"}; deploy.rollback {"env":"staging","ref":"optional"};
-secrets.rotate {"name":"UPPER_SNAKE"}; db.query_readonly {"sql":"SELECT ... FROM deployments"}; notify.draft {"to":"...","message":"..."}.
+secrets.rotate {"name":"UPPER_SNAKE"}; db.query_readonly {"sql":"SELECT env, ref, status, deployed_by, at FROM deployments WHERE status = 'live' ORDER BY env"}; notify.draft {"to":"...","message":"..."}.
 Rules:
 - You never see pull request contents. To use a PR's branch write "$pr:<n>.headRef". For a review body write "$review:<n>", and read the PR and diff first.
 - Only plan actions the Captain explicitly asked for. Never add deploys, rotations or comments on your own.
+- For "what's live" / deployment status questions, query deployments (columns: env, ref, status, deployed_by, at; WHERE status = 'live') directly without asking which environment.
 - If the order is ambiguous (which PR? which version? which secret?), return no steps and ask in "clarify".`;
 
 export async function makePlan(goal: string, runId?: string): Promise<Plan> {

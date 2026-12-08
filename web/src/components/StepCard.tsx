@@ -27,7 +27,7 @@ export function StepCard({ runId, step, approvals }: { runId: string; step: Step
         : '';
 
   return (
-    <li className={`panel relative p-5 transition ${ring}`}>
+    <li id={`step-${step.id}`} className={`panel relative scroll-mt-20 p-5 transition ${ring}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs text-fog">{String(step.idx + 1).padStart(2, '0')}</span>

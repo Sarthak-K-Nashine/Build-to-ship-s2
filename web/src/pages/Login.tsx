@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { useAuth } from '../lib/auth';
 
 const DEMO_ACCOUNTS = [
@@ -33,6 +33,9 @@ export function Login() {
   return (
     <div className="grid min-h-full place-items-center p-6">
       <div className="w-full max-w-md">
+        <Link to="/welcome" className="mb-5 inline-flex items-center gap-1.5 text-sm text-fog transition hover:text-foam">
+          ← Back
+        </Link>
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-brass/15 text-3xl ring-1 ring-brass/40">⚓</div>
           <h1 className="text-3xl font-bold tracking-tight">SafeShip</h1>

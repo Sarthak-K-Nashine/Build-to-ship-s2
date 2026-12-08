@@ -17,12 +17,30 @@ const PIPELINE = ['navigator', 'lookout', 'harbor_master', 'captain', 'first_mat
 
 type RunRow = Run & { step_count: number; findings: number };
 
+interface LlmStatus {
+  mode: string;
+  chain: { role: string; providers: string[] }[];
+}
+
 export function Bridge() {
   const [goal, setGoal] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const runs = useQuery({ queryKey: ['runs'], queryFn: () => api<{ runs: RunRow[] }>('/runs'), refetchInterval: 5000 });
+  const llm = useQuery({ queryKey: ['llm-status'], queryFn: () => api<LlmStatus>('/llm/status'), refetchInterval: 30_000 });
+
+  const mode = llm.data?.mode;
+  const primaryProvider = llm.data?.chain[0]?.providers[0];
+  const modeLabel =
+    mode === 'omniroute'
+      ? 'OmniRoute'
+      : mode === 'gemini'
+        ? 'Gemini'
+        : mode === 'rules only' || mode === 'demo (rules only)'
+          ? 'Rules only'
+          : mode ?? 'Checking…';
+  const liveAi = mode === 'omniroute' || mode === 'gemini';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -42,9 +60,23 @@ export function Bridge() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">The Bridge</h1>
-        <p className="text-fog">Give the crew an order. Every step is planned, risk-scored and logged before anything moves.</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">The Bridge</h1>
+          <p className="text-fog">Give the crew an order. Every step is planned, risk-scored and logged before anything moves.</p>
+        </div>
+        {llm.data && (
+          <div
+            className="inline-flex items-center gap-2 rounded-full border border-rope bg-hull/80 px-3 py-1.5 text-xs text-fog"
+            title={llm.data.chain.map((c) => `${c.role}: ${c.providers.join(' → ') || 'rules'}`).join(' | ')}
+          >
+            <span className={`size-2 rounded-full ${liveAi ? 'bg-safe' : 'bg-swell'}`} aria-hidden="true" />
+            <span>
+              AI router: <strong className="font-semibold text-foam">{modeLabel}</strong>
+            </span>
+            {primaryProvider && <code className="hidden font-mono text-[11px] text-sonar sm:inline">{primaryProvider}</code>}
+          </div>
+        )}
       </header>
 
       <form onSubmit={submit} className="panel p-5">

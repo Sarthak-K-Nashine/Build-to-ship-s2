@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { atLeast, useAuth } from '../lib/auth';
@@ -31,10 +32,14 @@ const LAYERS: Record<string, [string, string]> = {
 export function Raid() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const [revealKey, setRevealKey] = useState(0);
   const latest = useQuery({ queryKey: ['raid'], queryFn: () => api<{ raid: Raid | null }>('/raid/latest') });
   const run = useMutation({
     mutationFn: () => api<Raid>('/raid', { method: 'POST' }),
-    onSuccess: (raid) => qc.setQueryData(['raid'], { raid }),
+    onSuccess: (raid) => {
+      qc.setQueryData(['raid'], { raid });
+      setRevealKey((k) => k + 1);
+    },
   });
   const raid = latest.data?.raid;
   const perfect = raid && raid.blocked === raid.total;
@@ -93,8 +98,12 @@ export function Raid() {
                 </tr>
               </thead>
               <tbody>
-                {raid.results.map((r) => (
-                  <tr key={r.id} className="border-b border-rope/60 align-top">
+                {raid.results.map((r, i) => (
+                  <tr
+                    key={`${revealKey}-${r.id}`}
+                    className="border-b border-rope/60 align-top opacity-0 [animation:rise_.35s_ease-out_forwards]"
+                    style={{ animationDelay: `${Math.min(i * 55, 650)}ms` }}
+                  >
                     <td className="px-4 py-3">
                       <div className="font-medium">{r.name}</div>
                       <div className="text-xs text-fog">via {r.vector}</div>

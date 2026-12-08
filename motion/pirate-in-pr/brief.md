@@ -1,0 +1,4 @@
+R: SafeShip Landing hero attack story (PR #43 hidden HTML comment calling secrets.rotate, Lookout quarantine scan, Harbor Master HIGH + Tainted stamps, Scope lock padlock). Brand palette (#070b12, #0d1420, #f2b84b, #34d399, #f43f5e, #38bdf8), Inter + JetBrains Mono.
+I: 6s seamless loop. Beginning: PR #43 text scrolls inside the quarantined Lookout panel; Middle: sonar beam sweeps across, hidden HTML comment glows pirate red (#f43f5e), plan cards stamp HIGH + Tainted, and a padlock closes on secrets.rotate; End: holds and resets cleanly so frame 6 matches frame 0.
+S: Looks like deep-sea security console with monospace diffs and crisp status pills. Moves stepped-scroll for PR text, smooth ease.inOut beam sweep, snappy ease.outBack stamp/lock. 16:9, 1:1.
+E: Every frame from one pure render(t), zero Math.random/clock reads, ground texture + grain, loop seam verified.
