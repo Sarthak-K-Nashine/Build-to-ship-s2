@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 import { db, tx } from '../db.js';
 import { env } from '../env.js';
 import { appendAudit } from '../audit/chain.js';
+import { getGraph } from '../agent/graph.js';
 
 const DEMO_USERS = [
   { email: 'captain@safeship.dev', name: 'Captain Ada', role: 'captain' },
@@ -48,6 +49,8 @@ async function main() {
     }
   });
   console.log(`✓ seeded ${DEMO_USERS.length} demo users (password = DEMO_PASSWORD from .env)`);
+  await getGraph(); // creates LangGraph's checkpoint tables
+  console.log('✓ agent checkpoint tables ready');
 }
 
 main()

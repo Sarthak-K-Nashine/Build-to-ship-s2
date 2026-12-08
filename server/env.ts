@@ -4,6 +4,15 @@ import { z } from 'zod';
 const EnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  // OmniRoute: one OpenAI-compatible endpoint in front of many free LLM providers.
+  LLM_BASE_URL: z.string().optional().default(''),
+  LLM_API_KEY: z.string().optional().default(''),
+  LLM_MODEL: z.string().default('auto'),
+  LLM_MODEL_PLANNER: z.string().optional().default(''),
+  LLM_MODEL_GUARD: z.string().optional().default(''),
+  LLM_MODEL_REVIEWER: z.string().optional().default(''),
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(2000).max(55000).default(20000),
+  // Gemini direct: fallback when OmniRoute is unreachable.
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
   GITHUB_TOKEN: z.string().optional().default(''),

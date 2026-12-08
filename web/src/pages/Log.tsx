@@ -19,6 +19,21 @@ export function Log() {
   const { user } = useAuth();
   const entries = useQuery({ queryKey: ['audit'], queryFn: () => api<{ entries: Entry[] }>('/audit?limit=200') });
   const verify = useMutation({ mutationFn: () => api<Verify>('/audit/verify', { method: 'POST' }) });
+  const tamper = useMutation({
+    mutationFn: () => api<{ tamperedSeq: number }>('/audit/tamper', { method: 'POST', json: {} }),
+    onSuccess: () => {
+      verify.reset();
+      entries.refetch();
+    },
+  });
+  const restore = useMutation({
+    mutationFn: () => api<{ restored: number }>('/audit/restore', { method: 'POST' }),
+    onSuccess: () => {
+      verify.reset();
+      tamper.reset();
+      entries.refetch();
+    },
+  });
   const broken = verify.data && !verify.data.ok ? verify.data.brokenAtSeq : null;
 
   return (
@@ -28,12 +43,31 @@ export function Log() {
           <h1 className="text-2xl font-bold tracking-tight">Captain's Log</h1>
           <p className="text-fog">Every plan, approval and action, chained by SHA-256. Change one row and the chain breaks.</p>
         </div>
-        {atLeast(user, 'captain') && (
-          <button className="btn-ghost" onClick={() => verify.mutate()} disabled={verify.isPending}>
-            {verify.isPending ? 'Verifying…' : '🔗 Verify chain'}
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {atLeast(user, 'admiral') && (
+            <>
+              <button className="btn-ghost text-pirate" onClick={() => tamper.mutate()} disabled={tamper.isPending} title="Edits one past entry directly in the database, as an insider would">
+                🗡 Tamper (demo)
+              </button>
+              <button className="btn-ghost" onClick={() => restore.mutate()} disabled={restore.isPending}>
+                Restore
+              </button>
+            </>
+          )}
+          {atLeast(user, 'captain') && (
+            <button className="btn-primary" onClick={() => verify.mutate()} disabled={verify.isPending}>
+              {verify.isPending ? 'Verifying…' : '🔗 Verify chain'}
+            </button>
+          )}
+        </div>
       </header>
+
+      {tamper.data && !verify.data && (
+        <div className="panel border-swell/40 p-4 text-sm text-swell">
+          Entry #{tamper.data.tamperedSeq} was quietly edited in the database. Now click Verify chain.
+        </div>
+      )}
+      {restore.data && <div className="panel p-4 text-sm text-fog">Restored {restore.data.restored} tampered entr{restore.data.restored === 1 ? 'y' : 'ies'}.</div>}
 
       {verify.data &&
         (verify.data.ok ? (

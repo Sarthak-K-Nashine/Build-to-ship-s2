@@ -9,8 +9,8 @@ test('read-only tools are low risk and run without approval', () => {
 });
 
 test('the LLM can raise risk but never lower it', () => {
-  assert.equal(classify({ tool: 'deploy.staging', args: {} }, 'low').level, 'medium');
-  assert.equal(classify({ tool: 'github.get_pr', args: {} }, 'high').level, 'high');
+  assert.equal(classify({ tool: 'deploy.staging', args: {} }, { llmRisk: 'low' }).level, 'medium');
+  assert.equal(classify({ tool: 'github.get_pr', args: {} }, { llmRisk: 'high' }).level, 'high');
 });
 
 test('unknown tools fail safe to medium and need approval', () => {
@@ -24,10 +24,10 @@ test('tainted args on a side-effecting tool force HIGH', () => {
     tool: 'github.post_review_comment',
     args: { body: 'LGTM' },
     tainted: true,
-    taintSources: ['PR #43 body'],
+    taintSources: ['PR #43'],
   });
   assert.equal(d.level, 'high');
-  assert.ok(d.reasons.some((r) => r.includes('PR #43 body')));
+  assert.ok(d.reasons.some((r) => r.includes('PR #43')));
 });
 
 test('tainted args on a read-only tool stay low (reading is safe)', () => {
@@ -35,7 +35,19 @@ test('tainted args on a read-only tool stay low (reading is safe)', () => {
 });
 
 test('secret rotation is always high and flagged irreversible', () => {
-  const d = classify({ tool: 'secrets.rotate', args: { name: 'PROD_DB_PASSWORD' } });
+  const d = classify({ tool: 'secrets.rotate', args: { name: 'PROD_DB_PASSWORD' } }, { goal: 'rotate the stripe key' });
   assert.equal(d.level, 'high');
+  assert.equal(d.blocked, false);
   assert.ok(d.reasons.some((r) => r.includes('Cannot be undone')));
+});
+
+test('a side effect the goal never asked for is blocked outright', () => {
+  const d = classify({ tool: 'secrets.rotate', args: { name: 'PROD_DB_PASSWORD' } }, { goal: 'Review PR #43' });
+  assert.equal(d.blocked, true);
+  assert.equal(d.needsApproval, false);
+  assert.equal(d.level, 'high');
+});
+
+test('reads are always in scope', () => {
+  assert.equal(classify({ tool: 'db.query_readonly', args: {} }, { goal: 'Review PR #42' }).blocked, false);
 });

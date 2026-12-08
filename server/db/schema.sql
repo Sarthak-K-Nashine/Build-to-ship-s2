@@ -105,6 +105,42 @@ CREATE TABLE IF NOT EXISTS secrets (
   rotated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Review comments the crew "posts" (kept in our DB so the demo never writes to a real repo).
+CREATE TABLE IF NOT EXISTS review_comments (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_id     uuid REFERENCES runs(id) ON DELETE SET NULL,
+  pr_number  int NOT NULL,
+  body       text NOT NULL,
+  posted_by  text NOT NULL,
+  at         timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz
+);
+
+-- Demo-only: lets an admiral tamper with the audit log live, then put it back.
+CREATE TABLE IF NOT EXISTS audit_tamper_backup (
+  seq          bigint PRIMARY KEY,
+  payload_json jsonb NOT NULL,
+  at           timestamptz NOT NULL DEFAULT now()
+);
+
+-- Every LLM call: which role, which provider (OmniRoute / Gemini), which model, how long, ok or not.
+CREATE TABLE IF NOT EXISTS llm_calls (
+  id       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_id   uuid REFERENCES runs(id) ON DELETE CASCADE,
+  role     text NOT NULL,
+  provider text NOT NULL,
+  model    text NOT NULL,
+  ok       boolean NOT NULL,
+  ms       int NOT NULL,
+  error    text,
+  at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS llm_calls_run_idx ON llm_calls (run_id, at);
+
+ALTER TABLE runs  ADD COLUMN IF NOT EXISTS started boolean NOT NULL DEFAULT false;
+ALTER TABLE runs  ADD COLUMN IF NOT EXISTS planner text;
+ALTER TABLE steps ADD COLUMN IF NOT EXISTS why text;
+
 CREATE INDEX IF NOT EXISTS steps_run_idx ON steps (run_id, idx);
 CREATE INDEX IF NOT EXISTS steps_status_idx ON steps (status);
 CREATE INDEX IF NOT EXISTS runs_user_idx ON runs (user_id, created_at DESC);

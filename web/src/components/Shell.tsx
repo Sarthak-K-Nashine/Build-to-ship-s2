@@ -4,6 +4,7 @@ import { atLeast, useAuth } from '../lib/auth';
 const NAV = [
   { to: '/', label: 'Bridge', hint: 'Give orders, watch the crew', min: 'crew' as const },
   { to: '/approvals', label: 'Approvals', hint: 'Steps waiting on you', min: 'captain' as const },
+  { to: '/raid', label: 'Pirate Raid', hint: 'Live injection red-team', min: 'crew' as const },
   { to: '/log', label: "Captain's Log", hint: 'Tamper-evident audit', min: 'crew' as const },
 ];
 

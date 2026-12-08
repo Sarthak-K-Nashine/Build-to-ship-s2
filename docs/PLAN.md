@@ -95,7 +95,7 @@ injection_findings(id, run_id, source, location, pattern, severity)
 | Frontend | React 19, Vite 8, Tailwind v4, React Router, TanStack Query | Vercel Hobby, free |
 | Backend | Express 5 as a **Vercel serverless function** (`api/index.ts`), Zod, JWT, bcryptjs | Same Vercel project, free. Same origin, so no CORS |
 | Agent | LangGraph.js 1.7 + `PostgresSaver` checkpointer | Open source |
-| LLM | **Google Gemini API, free tier** (AI Studio key), via `@langchain/google-genai`. Model is set by `GEMINI_MODEL` | Free, rate-limited. `DEMO_MODE=1` replays recorded responses if the quota runs out mid-demo |
+| LLM | **OmniRoute** (self-hosted free router, OpenAI-compatible) → Gemini direct → rule-based crew. See `docs/OMNIROUTE.md` | Free. `DEMO_MODE=1` = rules only, deterministic |
 | DB | Neon Postgres | Free tier, no expiry, no card |
 | Code source | GitHub REST API with a fine-grained token on a demo repo with seeded PRs #42 (clean) and #43 (poisoned) | Free |
 

@@ -7,3 +7,8 @@ dist/
 *.log
 .DS_Store
 coverage/
+.pglite/
+
+# Agent skills are shared privately, not published
+.agents/
+media/*.mp4

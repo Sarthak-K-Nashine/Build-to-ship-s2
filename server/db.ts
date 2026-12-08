@@ -8,7 +8,8 @@ export function db(): pg.Pool {
   if (!pool) {
     pool = new pg.Pool({
       connectionString: env().DATABASE_URL,
-      max: 5,
+      // Local PGlite shares one session across connections, so it needs DB_POOL_MAX=1.
+      max: Number(process.env.DB_POOL_MAX ?? 5),
       idleTimeoutMillis: 10_000,
       ssl: env().DATABASE_URL.includes('localhost') ? undefined : { rejectUnauthorized: true },
     });

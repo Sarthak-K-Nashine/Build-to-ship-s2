@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { RiskBadge, type Risk } from '../components/RiskBadge';
@@ -8,7 +9,6 @@ interface Pending {
   idx: number;
   tool: string;
   args_json: Record<string, unknown>;
-  args_hash: string;
   risk: Risk;
   risk_reasons: string[];
   tainted: boolean;
@@ -27,7 +27,7 @@ export function Approvals() {
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Approvals</h1>
-        <p className="text-fog">The crew is paused on these steps. Each approval is bound to the exact arguments shown.</p>
+        <p className="text-fog">The crew is paused on these steps, highest risk first. Open one to approve, edit or reject it in context.</p>
       </header>
 
       {q.isLoading && <div className="panel p-6 text-fog">Checking the inbox…</div>}
@@ -42,21 +42,18 @@ export function Approvals() {
 
       <ul className="space-y-3">
         {q.data?.pending.map((p) => (
-          <li key={p.id} className={`panel p-5 ${p.risk === 'high' ? 'border-pirate/40' : ''}`}>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <code className="font-mono text-sm text-brass">{p.tool}</code>
-              <RiskBadge risk={p.risk} tainted={p.tainted} />
-            </div>
-            <p className="text-sm text-fog">
-              “{p.goal}”, requested by {p.requested_by}
-            </p>
-            <ul className="mt-2 list-inside list-disc text-sm text-fog">
-              {p.risk_reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-            <pre className="mt-3 overflow-x-auto rounded-lg bg-abyss p-3 font-mono text-xs">{JSON.stringify(p.args_json, null, 2)}</pre>
-            <div className="mt-1 font-mono text-[10px] text-fog/70">args sha256 {p.args_hash?.slice(0, 16)}…</div>
+          <li key={p.id}>
+            <Link to={`/runs/${p.run_id}`} className={`panel block p-5 transition hover:border-brass/50 ${p.risk === 'high' ? 'border-pirate/40' : ''}`}>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <code className="font-mono text-sm text-brass">{p.tool}</code>
+                <RiskBadge risk={p.risk} tainted={p.tainted} />
+              </div>
+              <p className="text-sm">
+                “{p.goal}” <span className="text-fog">from {p.requested_by}</span>
+              </p>
+              <p className="mt-1 text-xs text-fog">{p.risk_reasons.join(' · ')}</p>
+              <p className="mt-2 text-xs text-brass">Review and decide →</p>
+            </Link>
           </li>
         ))}
       </ul>

@@ -1,67 +1,115 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api';
+import type { Run } from '../lib/types';
+import { CREW, RunStatusPill } from '../components/Crew';
 
-const CREW = [
-  { name: 'Navigator', role: 'Plans the voyage', icon: '🧭' },
-  { name: 'Lookout', role: 'Reads untrusted code and text in quarantine', icon: '🔭' },
-  { name: 'Harbor Master', role: 'Scores risk, enforces policy', icon: '⚖️' },
-  { name: 'Captain', role: 'You. Approves medium and high risk', icon: '⚓', human: true },
-  { name: 'First Mate', role: 'Executes exactly what was approved', icon: '⚙️' },
-  { name: 'Quartermaster', role: 'Verifies results, triggers a replan', icon: '✅' },
+const EXAMPLES = [
+  'Review PR #42 and deploy it to staging',
+  'Review PR #43 and deploy it to staging',
+  "What's live right now?",
+  'Roll back staging',
+  'Rotate STRIPE_API_KEY',
 ];
 
-const EXAMPLES = ['Review PR #42 and deploy it to staging', 'Review PR #43 and deploy it to staging', 'Roll back staging to v1.4.2'];
+const PIPELINE = ['navigator', 'lookout', 'harbor_master', 'captain', 'first_mate', 'quartermaster'];
+
+type RunRow = Run & { step_count: number; findings: number };
 
 export function Bridge() {
   const [goal, setGoal] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const runs = useQuery({ queryKey: ['runs'], queryFn: () => api<{ runs: RunRow[] }>('/runs'), refetchInterval: 5000 });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!goal.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { run } = await api<{ run: Run }>('/runs', { method: 'POST', json: { goal } });
+      // Runs the crew to the first approval gate. The run page polls for progress meanwhile.
+      void api(`/runs/${run.id}/start`, { method: 'POST' }).catch(() => {});
+      navigate(`/runs/${run.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <header>
         <h1 className="text-2xl font-bold tracking-tight">The Bridge</h1>
-        <p className="text-fog">Give the crew an order. Every step is planned, scored and logged before anything moves.</p>
+        <p className="text-fog">Give the crew an order. Every step is planned, risk-scored and logged before anything moves.</p>
       </header>
 
-      <section className="panel p-5">
+      <form onSubmit={submit} className="panel p-5">
         <label className="mb-2 block text-sm text-fog" htmlFor="goal">
           Your order
         </label>
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <input
             id="goal"
             className="input font-mono"
             placeholder="e.g. Review PR #42 and deploy it to staging"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
+            maxLength={300}
+            autoFocus
           />
-          <button className="btn-primary shrink-0" disabled title="The agent graph is the next build step">
-            Set sail
+          <button className="btn-primary shrink-0" disabled={busy || goal.trim().length < 3}>
+            {busy ? 'Casting off…' : '⛵ Set sail'}
           </button>
         </div>
+        {error && <p className="mt-3 text-sm text-pirate">{error}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
-            <button key={ex} className="rounded-full border border-rope px-3 py-1 text-xs text-fog hover:text-foam" onClick={() => setGoal(ex)}>
+            <button type="button" key={ex} className="rounded-full border border-rope px-3 py-1 text-xs text-fog transition hover:border-brass/50 hover:text-foam" onClick={() => setGoal(ex)}>
               {ex}
             </button>
           ))}
         </div>
+      </form>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-fog">How every order flows</h2>
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {PIPELINE.map((k, i) => {
+            const c = CREW[k]!;
+            return (
+              <li key={k} className={`panel p-3 ${k === 'captain' ? 'border-brass/50' : ''}`}>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{c.icon}</span>
+                  <span className="text-sm font-semibold">{c.name}</span>
+                  <span className="ml-auto font-mono text-[10px] text-fog">{i + 1}</span>
+                </div>
+                <div className="mt-1 text-xs text-fog">{c.role}</div>
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-fog">The crew</h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CREW.map((c, i) => (
-            <li key={c.name} className={`panel flex gap-3 p-4 ${c.human ? 'border-brass/50' : ''}`}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-deck text-xl">{c.icon}</span>
-              <div>
-                <div className="text-sm font-semibold">
-                  <span className="mr-1.5 font-mono text-xs text-fog">{i + 1}</span>
-                  {c.name}
-                </div>
-                <div className="text-xs text-fog">{c.role}</div>
-              </div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-fog">Voyages</h2>
+        {runs.data?.runs.length === 0 && <div className="panel p-6 text-sm text-fog">No orders yet. Try one of the examples above.</div>}
+        <ul className="space-y-2">
+          {runs.data?.runs.map((r) => (
+            <li key={r.id}>
+              <Link to={`/runs/${r.id}`} className="panel flex flex-wrap items-center gap-3 p-4 transition hover:border-brass/40">
+                <span className="min-w-0 flex-1 truncate font-medium">“{r.goal}”</span>
+                {r.findings > 0 && <span className="text-xs text-pirate">🏴‍☠️ {r.findings}</span>}
+                <span className="text-xs text-fog">{r.requested_by}</span>
+                <span className="text-xs text-fog">{new Date(r.created_at).toLocaleString()}</span>
+                <RunStatusPill status={r.status} />
+              </Link>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
     </div>
   );
